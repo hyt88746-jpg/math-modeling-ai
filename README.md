@@ -44,7 +44,7 @@ flowchart LR
 要求 Python 3.10+。
 
 ```bash
-git clone https://github.com/<你的用户名>/math-modeling-ai.git
+git clone https://github.com/hyt88746-jpg/math-modeling-ai.git
 cd math-modeling-ai
 pip install -r requirements.txt
 
