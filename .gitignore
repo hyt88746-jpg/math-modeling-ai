@@ -1,0 +1,17 @@
+# 运行产物
+runs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 环境变量与密钥（切勿提交）
+.env
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
