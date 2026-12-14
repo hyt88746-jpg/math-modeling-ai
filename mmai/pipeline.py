@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 
 from . import prompts
+from .latex_export import export_latex
+from .verify import verify_run
 
 SOLVE_TIMEOUT = 120  # 秒
 
@@ -50,22 +52,23 @@ def run_pipeline(problem_text: str, out_dir: Path, client,
     (out_dir / "problem.md").write_text(problem_text, encoding="utf-8")
 
     # 阶段 1：题目分析
-    log("[1/4] 题目分析中……")
+    log("[1/5] 题目分析中……")
     analysis = client.chat(prompts.SYSTEM, prompts.ANALYZE.format(problem=problem_text))
     (out_dir / "analysis.md").write_text(analysis, encoding="utf-8")
     log("      ✓ 已保存 analysis.md")
 
     # 阶段 2：模型方案
-    log("[2/4] 设计模型方案中……")
+    log("[2/5] 设计模型方案中……")
     model_plan = client.chat(
         prompts.SYSTEM,
-        prompts.MODEL.format(problem=problem_text, analysis=analysis),
+        prompts.MODEL.format(problem=problem_text, analysis=analysis,
+                             model_guide=prompts.MODEL_GUIDE),
     )
     (out_dir / "model_plan.md").write_text(model_plan, encoding="utf-8")
     log("      ✓ 已保存 model_plan.md")
 
     # 阶段 3：生成求解代码并执行，失败则把报错喂回模型修复
-    log("[3/4] 生成求解代码并运行中……")
+    log("[3/5] 生成求解代码并运行中……")
     reply = client.chat(
         prompts.SYSTEM,
         prompts.SOLVE.format(problem=problem_text, analysis=analysis, model_plan=model_plan),
@@ -107,7 +110,7 @@ def run_pipeline(problem_text: str, out_dir: Path, client,
         log(f"      ✓ 生成图表：{', '.join(charts)}")
 
     # 阶段 4：论文草稿（嵌入真实求解数值与图表引用）
-    log("[4/4] 撰写论文草稿中……")
+    log("[4/5] 撰写论文草稿中……")
     paper = client.chat(
         prompts.SYSTEM,
         prompts.PAPER.format(
@@ -121,6 +124,14 @@ def run_pipeline(problem_text: str, out_dir: Path, client,
     (out_dir / "paper.md").write_text(paper, encoding="utf-8")
     log("      ✓ 已保存 paper.md")
 
+    # 阶段 5：验收自检 + LaTeX 导出（确定性处理，不调用大模型）
+    log("[5/5] 验收自检与 LaTeX 导出中……")
+    verify = verify_run(out_dir, solve_ok, final_stdout)
+    log(f"      ✓ 验收结论：{verify['verdict']}，详见 verify_report.md")
+    tex_path = export_latex(out_dir)
+    if tex_path is not None:
+        log("      ✓ 已导出 paper.tex（用 XeLaTeX 编译）")
+
     files = sorted(p.name for p in out_dir.iterdir() if p.is_file())
     return {
         "out_dir": str(out_dir),
@@ -128,4 +139,6 @@ def run_pipeline(problem_text: str, out_dir: Path, client,
         "attempts": attempts,
         "charts": charts,
         "files": files,
+        "verify": verify,
+        "latex": str(tex_path) if tex_path else None,
     }
