@@ -31,7 +31,8 @@ def test_mock_pipeline_end_to_end():
 
         # 全部中间产物齐全
         for name in ("problem.md", "analysis.md", "model_plan.md", "solution.py",
-                     "solve_stdout.txt", "solve_stderr.txt", "paper.md"):
+                     "solve_stdout.txt", "solve_stderr.txt", "paper.md",
+                     "verify_report.md", "paper.tex"):
             assert (out_dir / name).is_file(), f"缺少产物 {name}"
 
         # stdout 里有真实数值结果（最优利润由枚举算出）
@@ -47,6 +48,18 @@ def test_mock_pipeline_end_to_end():
             assert section in paper, f"论文缺少章节 {section}"
         assert "2260" in paper, "论文应嵌入求解得到的真实数值"
         assert "MOCK" in paper, "mock 产物必须明确标注"
+
+        # 验收自检：章节与数值一致性应通过，报告落盘
+        assert summary["verify"]["counts"]["fail"] == 0, summary["verify"]
+        report = (out_dir / "verify_report.md").read_text(encoding="utf-8")
+        assert "数值一致性" in report and "章节完整性" in report
+
+        # LaTeX 导出：ctex 模板、章节与数值齐全
+        tex = (out_dir / "paper.tex").read_text(encoding="utf-8")
+        assert r"\documentclass" in tex and "ctexart" in tex
+        assert r"\begin{abstract}" in tex
+        assert "2260" in tex
+        assert summary["latex"] is not None
 
 
 def test_cli_mock_run():
