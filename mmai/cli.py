@@ -65,8 +65,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\n完成。产物清单：")
         for name in summary["files"]:
             print(f"  - {out_dir / name}")
+        verify = summary.get("verify") or {}
+        if verify:
+            print(f"\n验收自检：{verify['verdict']}（详见 {out_dir / 'verify_report.md'}）")
         if summary["solve_ok"]:
-            print(f"\n求解成功，论文草稿在 {out_dir / 'paper.md'}，请人工核验数值与表述后再使用。")
+            print(f"求解成功，论文草稿在 {out_dir / 'paper.md'}，"
+                  f"LaTeX 版在 {out_dir / 'paper.tex'}，请人工核验数值与表述后再使用。")
             return 0
         print(f"\n注意：求解代码最终未能成功运行，请查看 {out_dir / 'solve_stderr.txt'}。")
         return 1
